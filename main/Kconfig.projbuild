@@ -1,0 +1,103 @@
+menu "X9D+ ST7701S Bridge"
+
+    menu "Panel timing (046AQV8855ANT 320x960)"
+        config BRIDGE_PCLK_HZ
+            int "RGB PCLK (Hz)"
+            default 20000000
+            range 8000000 30000000
+            help
+                360 x 979 x 60Hz ~= 21.1 MHz. ST7701S max ~30 MHz.
+                降低到 16 MHz 可减少 CPU 负载（约 45 Hz 刷新）。
+
+        config BRIDGE_HSYNC_PW
+            int "HSYNC pulse width"
+            default 8
+        config BRIDGE_HBP
+            int "HSYNC back porch"
+            default 16
+        config BRIDGE_HFP
+            int "HSYNC front porch"
+            default 16
+        config BRIDGE_VSYNC_PW
+            int "VSYNC pulse width"
+            default 2
+        config BRIDGE_VBP
+            int "VSYNC back porch (must equal ST7701S 0xC1 param0 = 9 in DE mode)"
+            default 9
+        config BRIDGE_VFP
+            int "VSYNC front porch (must equal ST7701S 0xC1 param1 = 8 in DE mode)"
+            default 8
+        config BRIDGE_PCLK_ACTIVE_NEG
+            bool "Output data on PCLK falling edge (panel latches on rising edge)"
+            default y
+        config BRIDGE_BOUNCE_LINES
+            int "Bounce buffer height (panel lines, must divide 960)"
+            default 10
+    endmenu
+
+    menu "Orientation / layout"
+        config BRIDGE_ROTATE_180
+            bool "Rotate landscape image 180 degrees"
+            default n
+            help
+                逻辑横屏 960x320 映射到面板原生竖屏 320x960。若装机后画面倒置，开启此项。
+        config BRIDGE_MIRROR
+            bool "Mirror image (only if FPC orientation flips one axis)"
+            default n
+        config BRIDGE_ORIGIN_X
+            int "X of the 4x scaled 212x64 image (logical 960x320)"
+            default 56
+        config BRIDGE_ORIGIN_Y
+            int "Y of the 4x scaled 212x64 image (logical 960x320)"
+            default 32
+    endmenu
+
+    menu "Host link (X9D+ LCD SPI, SPI3 mode 3)"
+        config BRIDGE_HOST_SPI_MODE
+            int "SPI mode used by the host (EdgeTX = 3)"
+            default 3
+            range 0 3
+        config BRIDGE_VCS_GPIO
+            int "Spare GPIO used as internal virtual CS (must be unconnected, U1.48 GPIO42 = NC)"
+            default 42
+        config BRIDGE_QUIET_MS
+            int "Bus quiet time that terminates one burst (ms)"
+            default 2
+            range 1 10
+        config BRIDGE_STRICT_EDGE_CHECK
+            bool "Drop bursts whose SPI bit count != PCNT SCK edge count"
+            default n
+            help
+                PCNT 在 21 MHz 下可能偶尔漏计，默认只做统计不丢帧。
+        config BRIDGE_HOST_TIMEOUT_MS
+            int "Show 'waiting for host' screen after no frame for (ms)"
+            default 3000
+    endmenu
+
+    menu "Backlight (MT9284 EN on GPIO41)"
+        config BRIDGE_BL_PWM_HZ
+            int "PWM frequency on MT9284 EN (Hz)"
+            default 1000
+        config BRIDGE_BL_DEFAULT
+            int "Default brightness (%)"
+            default 80
+            range 5 100
+    endmenu
+
+    menu "Theme"
+        config BRIDGE_DEFAULT_THEME
+            int "Default theme (0..4)"
+            default 1
+            range 0 4
+            help
+                0 经典白底黑字 / 1 深色夜间 / 2 原厂蓝白背光 / 3 琥珀 / 4 绿色终端
+        config BRIDGE_THEME_FROM_CONTRAST
+            bool "Select theme with EdgeTX LCD contrast setting (stock firmware friendly)"
+            default y
+            help
+                原版 EdgeTX 调节“对比度”时发送 0x81 + (160 + contrast)。
+                开启后：对比度 10-16 => 主题0，17-23 => 1，24-30 => 2，31-37 => 3，38-45 => 4。
+                宿主若发送了扩展协议 THEME 命令，则以扩展命令为准。
+    endmenu
+
+endmenu
