@@ -21,16 +21,16 @@
      - `test font`：28×32 与 14×16 抗锯齿中文字库预览
      - `theme <0..4>` / `bl <0..100>` / `origin <x> <y>` / `save` / `status`
 
-## 硬件引脚契约（方案 B `Board_PlanB_NoLDO`）
+## 硬件引脚契约（方案 B `Board_PlanB_NoLDO` / `PCB2_1` 2026-12-07 实屏核对版）
 
-全部定义见 [main/board_pins.h](main/board_pins.h)：
-- **ST7701S 3-Wire 9-bit SPI**：`RST=1, SDA=2, CS=3, SCK=4`
-- **ST7701S 16-bit RGB565**：`PCLK=5, DE=6, VSYNC=7, HSYNC=8`；`B[0..4]=9,15,16,17,18`、`G[0..5]=21,48,47,33,34,35`、`R[0..4]=36,37,38,39,40`（`DB0/DB12` 板上接地）
-- **X9D+ 主板 SPI2 从机 (`J1`)**：`CS=10, MOSI=11, CLK=12, DC=13, RST=14`；内部虚拟 CS 使用空置脚 `GPIO42`
-- **背光 PWM**：`GPIO41` 直连 `MT9284 EN`（LEDC 1 kHz PWM）
-- **烧录与日志 (`J3` 6P 3.3V TTL，严禁接 5V)**：`UART0 TX=GPIO43 / RX=GPIO44`，`BOOT0=GPIO0`，`EN_RST`
+全部定义见 [main/board_pins.h](main/board_pins.h)（`J2` 40P 已按实屏 180° 折弯镜像 1↔40，`U1` 24 路 LCD/RGB 物理顺排直连）：
+- **ST7701S 3-Wire 9-bit SPI**：`RST=21, SDA=20, SCK=19, CS=18`（`GPIO19/20` 已在 `sdkconfig.defaults` 关闭 USB_SERIAL_JTAG 次级控制台并显式释放为普通 GPIO）
+- **ST7701S 16-bit RGB565**：`PCLK=17, DE=16, VSYNC=15, HSYNC=48`；`B[0..4]=47,33,34,35,36`、`G[0..5]=37,38,9,8,7,6`、`R[0..4]=5,4,3,2,1`（`J2.25/DB0` 与 `J2.13/DB12` 板上接地，`0x3A=0x66`）
+- **X9D+ 主板 SPI2 从机 (`J1`, 20P 0.5mm B-type 反向 FFC)**：`CS=10, MOSI=11, CLK=12, DC=13, RST=14`；内部虚拟 CS 使用空置脚 `GPIO42`
+- **背光 PWM**：`GPIO41`（`U1.47`）直连 `MT9284 EN`（LEDC 1 kHz PWM）
+- **烧录与日志 (`J3` 6P 3.3V TTL，严禁接 5V)**：`UART0 TX=GPIO43 / RX=GPIO44`，`BOOT0=GPIO0`，`EN_RST`（板载 `R11/R12` 保持 DNP 悬空）
 
-> 若烧录到保留 USB 的 **方案 A (`Board2`)**，可在 `idf.py menuconfig` 中将 Console 改为 `USB Serial/JTAG`。
+> 历史方案 A (`Board2` / `PCB2`) 未包含 `J1` 实测与 `J2` 1↔40 镜像修正，已冻结停用，请仅用于 `PCB2_1`。
 
 ## 编译与烧录
 
@@ -43,7 +43,7 @@ cd esp32s3_st7701_bridge
 idf.py set-target esp32s3
 idf.py build
 
-# 3. 接 3.3V USB-TTL 到 J3，按住 BOOT0 (R11) 再短按 RST (R12) 进入下载模式
+# 3. 接 3.3V USB-TTL 到 J3，将 BOOT0 拉低后短拉 EN_RST 进入下载模式（R11/R12 为 DNP，勿焊死）
 #    CMakeLists.txt 已自动关联 fonts/font.bin，一条命令同时烧录固件 + 中文字库：
 idf.py -p /dev/cu.usbserial-XXXX flash monitor
 ```

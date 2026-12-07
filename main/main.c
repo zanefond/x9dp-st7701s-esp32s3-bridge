@@ -15,7 +15,7 @@ static const char *TAG = "main";
 
 void app_main(void)
 {
-    ESP_LOGI(TAG, "X9D+ 4.58\" ST7701S Bridge starting (Plan B UART0)...");
+    ESP_LOGI(TAG, "X9D+ 4.58\" ST7701S Bridge starting (Plan B PCB2_1 2026-12-07, UART0)...");
 
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {

@@ -97,10 +97,19 @@ static void lcd_cmd(uint8_t cmd, const uint8_t *p, int n)
 
 esp_err_t st7701s_init(void)
 {
+    // GPIO19/20 上电默认复用为 USB_D-/D+ (USB_SERIAL_JTAG)，先 reset 确保干净切回普通 GPIO
+    gpio_reset_pin(PIN_LCD_RST);
+    gpio_reset_pin(PIN_LCD_SDA);
+    gpio_reset_pin(PIN_LCD_CS);
+    gpio_reset_pin(PIN_LCD_SCK);
+
     gpio_config_t io = {
         .pin_bit_mask = (1ULL << PIN_LCD_RST) | (1ULL << PIN_LCD_SDA) |
                         (1ULL << PIN_LCD_CS) | (1ULL << PIN_LCD_SCK),
         .mode = GPIO_MODE_OUTPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE,
     };
     ESP_ERROR_CHECK(gpio_config(&io));
     gpio_set_level(PIN_LCD_CS, 1);
